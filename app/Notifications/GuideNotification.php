@@ -10,44 +10,33 @@ class GuideNotification extends Notification
 {
     use Queueable;
 
-    public $message;
+    public $registration;
 
-    /**
-     * Buat notifikasi baru.
-     */
-    public function __construct($message)
+    public function __construct($registration)
     {
-        $this->message = $message;
+        $this->registration = $registration;
     }
 
-    /**
-     * Channels notifikasi.
-     */
     public function via($notifiable)
     {
-        return ['mail', 'database']; // hanya email + DB
+        return ['mail', 'database'];
     }
 
-    /**
-     * Format email.
-     */
     public function toMail($notifiable)
     {
-        return (new \Illuminate\Notifications\Messages\MailMessage)
-            ->subject('Notifikasi Program')
-            ->markdown('emails.notification', [
-                'user' => $notifiable,
-                'message' => $this->message,
+        return (new MailMessage)
+            ->subject('Konfirmasi Pendaftaran - Palembang Good Guide')
+            ->markdown('emails.notification', [ // ⬅️ Ganti ke nama file yang kamu punya
+                'registration' => $this->registration
             ]);
     }
 
-    /**
-     * Format data untuk database.
-     */
     public function toDatabase($notifiable)
     {
         return [
-            'message' => $this->message
+            'message' => 'Pendaftaran baru dengan nomor order ' . $this->registration->order_number,
+            'order_number' => $this->registration->order_number,
+            'status' => $this->registration->status,
         ];
     }
 }

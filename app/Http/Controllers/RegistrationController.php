@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Registration;
+use App\Notifications\GuideNotification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 
@@ -49,7 +50,7 @@ class RegistrationController extends Controller
             ], 422);
         }
 
-        $uniqueCode = "PGG" . strtoupper(uniqid());
+        $orderNumber = 'PGG-' . strtoupper(uniqid());
 
         $user = auth('api')->user();
 
@@ -60,6 +61,23 @@ class RegistrationController extends Controller
             ], 401);
         }
 
+        $registration = Registration::create([
+            'user_id' => $request->user_id,
+            'schedule_id' => $request->schedule_id,
+            'order_number' => $orderNumber,
+            'name' => $request->name,
+            'region' => $request->region,
+            'phone' => $request->phone,
+            'email' => $request->email,
+            'instagram' => $request->instagram,
+            'status' => 'menunggu',
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Pendaftaran berhasil disimpan, menunggu konfirmasi admin.',
+            'data' => $registration
+        ], 201);
     }
 
 
@@ -81,14 +99,59 @@ class RegistrationController extends Controller
         ], 200);
     }
 
-
-    public function update(Request $request, Registration $registration)
+    public function update(Request $request, $id)
     {
-        //
+        $registration = Registration::find($id);
+
+        if (!$registration) {
+            return response()->json([
+                "success" => false,
+                "message" => "Registration Not Found!"
+            ], 400);
+        }
+
+        $validator = Validator::make($request->all(), [
+            'status' => 'required|in:menunggu,dikonfirmasi,selesai,batal',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'errors' => $validator->errors()
+            ], 422);
+        }
+
+        $registration->update([
+            'status' => $request->status,
+        ]);
+
+        if ($request->status === 'dikonfirmasi') {
+            $registration = Registration::with('schedule.program', 'user')->find($registration->id);
+            $registration->user->notify(new GuideNotification($registration));
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Status pendaftaran berhasil diperbarui.',
+            'data' => $registration
+        ], 200);
     }
 
-    public function destroy(Registration $registration)
+    public function destroy($id)
     {
-        //
+        $registration = Registration::find($id);
+
+        if (!$registration) {
+            return response()->json([
+                "success" => false,
+                "message" => "Registration Not Found!"
+            ], 400);
+        }
+
+        $registration->delete();
+        return response()->json([
+            "success" => true,
+            "message" => "Registration Deleted Successfully!",
+        ], 200);
     }
 }

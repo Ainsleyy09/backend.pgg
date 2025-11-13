@@ -17,8 +17,7 @@ Route::get('/user', function (Request $request) {
 
 Route::middleware(['auth:api'])->group(function () {
     //REGISTRATION
-    Route::apiResource('/registrations', RegistrationController::class)->only(['index', 'show', 'store', 'destroy']);
-    Route::post('/registrations/{id}', [RegistrationController::class, 'update']);
+    Route::apiResource('/registrations', RegistrationController::class)->only(['index', 'show', 'store']);
 
     //PAYMENT
     Route::post('/create-snap-token', [PaymentController::class, 'createSnapToken']);
@@ -52,8 +51,12 @@ Route::middleware(['auth:api'])->group(function () {
         Route::apiResource('/schedules', ScheduleController::class)->only(['store', 'destroy']);
         Route::post('/schedules/{id}', [ScheduleController::class, 'update']);
 
+        //REGISTRATION
+        Route::post('/registrations/{id}', [RegistrationController::class, 'update']);
+        Route::apiResource('/registrations', RegistrationController::class)->only(['destroy']);
+
         //NOTIF
-        Route::post('/notifications', [NotificationController::class, 'store']);
+        Route::post('/notifications/{id}/approve', [NotificationController::class, 'approve']);
     });
 });
 
